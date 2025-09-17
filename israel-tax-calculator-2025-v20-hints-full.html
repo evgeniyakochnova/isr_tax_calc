@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Israel 2025 Tax Calculator — Repatriate/Returning (v20+hints, full)</title>
+<meta name="description" content="Israel 2025 Tax Calculator for New Immigrants and Returning Residents. Estimate your 2025 taxes with exemptions, credits and BL.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>" type="image/svg+xml">
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--text:#111;--muted:#555;--border:#e5e7eb;--accent:#2563eb;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial}
+  .wrap{max-width:940px;margin:28px auto;padding:0 16px}
+  h1{font-size:22px;margin:0 0 6px}
+  .muted{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px}
+  .title{font-weight:700;margin-bottom:10px;font-size:16px}
+  .label{display:block;font-size:13px;font-weight:700;margin:8px 0 6px}
+  .input,.select,button{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;font:inherit}
+  button{cursor:pointer;background:var(--accent);color:#fff;font-weight:700;border:none}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .check{display:flex;align-items:center;gap:8px;font-weight:600}
+  .hint{font-size:12px;color:#666;margin-top:4px}
+  .kv{display:flex;justify-content:space-between;border-top:1px dashed var(--border);padding:8px 0}
+  .kv b{font-variant-numeric:tabular-nums}
+  .warn{color:#92400e;background:#fffbeb;border:1px solid #f5deb3;padding:8px;border-radius:10px;font-size:13px;margin-top:8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media(max-width:780px){.two{grid-template-columns:1fr}}
+  .hr{height:1px;background:var(--border);margin:8px 0}
+  .result{font-size:22px;font-weight:800}
+  .small{font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Israel 2025 Tax Calculator — Repatriate / Returning (v20+hints)</h1>
+  <div class="muted">Offline. Educational only — not tax advice.</div>
+
+  <!-- 1) Profile & Residency -->
+  <div class="card">
+    <div class="title">1) Profile & Residency</div>
+    <label class="label">Status</label>
+    <select id="status" class="select">
+      <option value="new_immigrant_or_veteran_returning">New immigrant / Veteran returning (≥10y abroad)</option>
+      <option value="returning_resident_6_to_10">Returning resident (6–10y abroad)</option>
+    </select>
+    <div class="two">
+      <div>
+        <label class="label">Gender</label>
+        <select id="gender" class="select">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+        <div class="hint">Affects base credit‑points.</div>
+      </div>
+      <div>
+        <label class="label">Months resident in 2025 (0–12)</label>
+        <input id="monthsResident" class="input" type="number" min="0" max="12" value="12">
+        <div class="hint">Count months where you’re resident on the last day of the month (prorates monthly credits).</div>
+      </div>
+    </div>
+    <label class="label">Aliyah / Return date (DD.MM.YYYY)</label>
+    <input id="aliyahDate" class="input" type="text" inputmode="numeric" placeholder="DD.MM.YYYY">
+    <div class="hint">Type digits only; dots auto‑insert (e.g., 15052024 → 15.05.2024). Used for oleh credits & foreign‑income exemptions.</div>
+    <div class="kv small"><span>Years since arrival by 31‑12‑2025</span><b id="yearsSince">0</b></div>
+  </div>
+
+  <!-- 2) Israeli Income -->
+  <div class="card">
+    <div class="title">2) Israeli Income</div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="hasSalary" checked> Salary</label>
+      <label class="check"><input type="checkbox" id="hasBusiness"> Self‑employment</label>
+    </div>
+    <div id="salaryBox">
+      <label class="label">Israeli salary (annual, ₪/year)</label>
+      <input id="israeliSalary" class="input" inputmode="decimal" value="0">
+      <div class="hint">Gross annual salary before tax (use YTD from payslips).</div>
+    </div>
+    <div id="bizBox" style="display:none">
+      <div class="row small" style="margin-top:8px">
+        <span style="font-weight:700">Osek type:</span>
+        <label class="check"><input type="radio" name="osek" value="patur" checked> Patur</label>
+        <label class="check"><input type="radio" name="osek" value="murshe"> Murshe</label>
+      </div>
+      <div class="hint" style="margin-top:-4px">Patur ≈ small business (below ~120k ₪/yr, no VAT). Murshe = VAT‑registered.</div>
+      <div class="two">
+        <div>
+          <label class="label">Business revenue (annual, ₪/year)</label>
+          <input id="bizRevenue" class="input" inputmode="decimal" value="0">
+          <div class="hint">Total invoices/receipts before expenses. Patur: mind the cap (~120k ₪ in 2025).</div>
+        </div>
+        <div>
+          <label class="label">Business expenses (annual, ₪/year)</label>
+          <input id="bizExpenses" class="input" inputmode="decimal" value="0">
+          <div class="hint">Can include part of rent, arnona, electricity, water, internet, accountant, software, phone, transport, equipment, insurance, ads, conferences, books, training. Typical: 10–30% of revenue.</div>
+        </div>
+      </div>
+      <div id="paturWarn" class="warn" style="display:none"></div>
+      <div class="kv"><span>Business profit (after expenses)</span><b id="bizProfit">0</b></div>
+    </div>
+    <label class="label">Israeli capital income (annual, ₪/year)</label>
+    <input id="israeliCapital" class="input" inputmode="decimal" value="0">
+    <div class="hint">Dividends, interest, capital gains from Israeli sources. (MVP adds +2% surtax for simplicity.)</div>
+  </div>
+
+  <!-- 3) Foreign Income -->
+  <div class="card">
+    <div class="title">3) Foreign Income</div>
+    <div class="two">
+      <div>
+        <label class="label">Foreign earned income (annual, ₪/year)</label>
+        <input id="foreignActive" class="input" inputmode="decimal" value="0">
+        <div class="hint">Work physically performed abroad. Remote work from Israel is usually Israeli‑source.</div>
+      </div>
+      <div>
+        <label class="label">Foreign passive income (annual, ₪/year)</label>
+        <input id="foreignPassive" class="input" inputmode="decimal" value="0">
+        <div class="hint">Interest, dividends, rent, royalties from assets abroad. Oleh: typically exempt for up to 10 years (simplified).</div>
+      </div>
+    </div>
+    <div class="two">
+      <div>
+        <label class="label">Foreign capital gains (annual, ₪/year)</label>
+        <input id="foreignGains" class="input" inputmode="decimal" value="0">
+        <div class="hint">Securities/real estate abroad. Exemption may apply if the asset was acquired while abroad.</div>
+      </div>
+      <div>
+        <label class="label">Were gains from assets acquired while abroad?</label>
+        <select id="gainsAbroad" class="select">
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+    </div>
+    <div class="kv small"><span>Exempt (active / passive / cap)</span><b id="exemptTriad">0 / 0 / 0</b></div>
+    <div class="kv small"><span>Taxable (active / passive / cap)</span><b id="taxableTriad">0 / 0 / 0</b></div>
+  </div>
+
+  <!-- 4) Deductions -->
+  <div class="card">
+    <div class="title">4) Deductions (reduce taxable base)</div>
+    <div class="two">
+      <div>
+        <label class="label">Auto pension (mandatory for self‑employed) — calculated (₪/year)</label>
+        <input id="pensionAuto" class="input" value="0" disabled>
+        <div class="hint">≈4.45% up to ~5,200 ₪/mo (62,400/yr) and 12.55% above, applied to self‑employed profit.</div>
+      </div>
+      <div>
+        <label class="label">Additional pension (manual, ₪/year)</label>
+        <input id="pensionManual" class="input" inputmode="decimal" value="0">
+        <div class="hint">Enter voluntary contributions (קופת גמל עצמאיים), if any.</div>
+      </div>
+    </div>
+    <div>
+      <label class="label">Other deductible amounts (annual, ₪/year)</label>
+      <input id="otherDeductions" class="input" inputmode="decimal" value="0">
+      <div class="hint">Examples: certain insurances, recognized losses (simplified).</div>
+    </div>
+    <div class="hr"></div>
+    <div class="kv"><span>Taxable before deductions</span><b id="beforeDeduct">0</b></div>
+    <div class="kv"><span>− Total deductions</span><b id="deductVal">0</b></div>
+    <div class="kv"><span>= Taxable base</span><b id="taxableBase">0</b></div>
+  </div>
+
+  <!-- 5) Credits -->
+  <div class="card">
+    <div class="title">5) Credits (reduce tax due)</div>
+    <div class="two">
+      <div>
+        <label class="label">Children age 0 (born this year)</label>
+        <input id="kids0" class="input" type="number" min="0" value="0">
+        <div class="hint">+1 pt / parent / child (monthly).</div>
+      </div>
+      <div>
+        <label class="label">Children age 1–2</label>
+        <input id="kids12" class="input" type="number" min="0" value="0">
+        <div class="hint">+2 pts / parent / child (monthly).</div>
+      </div>
+    </div>
+    <div class="two">
+      <div>
+        <label class="label">Children age 3</label>
+        <input id="kids3" class="input" type="number" min="0" value="0">
+        <div class="hint">+1 pt / parent / child (monthly).</div>
+      </div>
+      <div>
+        <label class="label">Children age 4–5</label>
+        <input id="kids45" class="input" type="number" min="0" value="0">
+        <div class="hint">Simplified as filer's credit.</div>
+      </div>
+    </div>
+    <div class="two">
+      <div>
+        <label class="label">Children age 6–17</label>
+        <input id="kids6_17" class="input" type="number" min="0" value="0">
+        <div class="hint">Simplified as filer's credit.</div>
+      </div>
+      <div>
+        <label class="label">Children age 18</label>
+        <input id="kids18" class="input" type="number" min="0" value="0">
+        <div class="hint">Simplified as filer's credit.</div>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="spouseSupport"> Supporting non‑working spouse (~1 pt/month)</label>
+    <div class="hint">Tick if spouse had no taxable income in 2025 (simplified).</div>
+    <label class="label">Additional credit points (annual one‑off)</label>
+    <input id="extraAnnualPts" class="input" inputmode="decimal" value="0">
+    <div class="hint">E.g., academic degree, army/national service — enter annualized points.</div>
+    <div class="hr"></div>
+    <div class="kv small"><span>Base monthly points</span><b id="basePts">0</b></div>
+    <div class="kv small"><span>Oleh auto points (annual)</span><b id="olehPtsAnnual">0</b></div>
+    <div class="kv small"><span>Total annual points</span><b id="annualPts">0</b></div>
+    <div class="kv"><span>Credit value</span><b id="creditValue">0</b></div>
+  </div>
+
+  <!-- 6) BL -->
+  <div class="card">
+    <div class="title">6) Bituach Leumi / Health</div>
+    <label class="check"><input type="checkbox" id="autoBL" checked> Estimate automatically from income (2025 rules)</label>
+    <div id="manualBLBox" style="display:none">
+      <label class="label">Manual BL/Health (annual, ₪/year)</label>
+      <input id="blManual" class="input" inputmode="decimal" value="0">
+      <div class="hint">Use actual YTD from payslips (employees) or portal/bank statements (self‑employed).</div>
+    </div>
+    <div class="kv"><span>Estimated BL/Health (auto)</span><b id="blValue">0</b></div>
+  </div>
+
+  <!-- 7) Results -->
+  <div class="card">
+    <div class="title">7) Results</div>
+    <div class="kv"><span>Net income tax</span><b id="netTax">0</b></div>
+    <div class="kv"><span>+ BL/Health</span><b id="blAdd">0</b></div>
+    <div class="kv"><span>= All‑in (tax + BL)</span><b class="result" id="allIn">0</b></div>
+    <div class="hr"></div>
+    <div class="kv small"><span>Effective rate vs taxable base</span><b id="effVsTaxable">0%</b></div>
+    <div class="kv small"><span>Effective rate vs total reported</span><b id="effVsReported">0%</b></div>
+    <div class="kv small"><span>All‑in (incl. BL) vs reported</span><b id="effAllIn">0%</b></div>
+    <div class="hr"></div>
+    <button id="exportBtn">Export explanation (HTML)</button>
+  </div>
+
+  <div class="small muted" style="margin:10px 2px 26px">
+    • For 2025 demo only. Numbers are rough estimates. Always confirm with a tax advisor / ITA.<br>
+    • Inputs with “₪/year” expect annual ILS amounts.
+  </div>
+</div>
+
+<script>
+// ===== 2025 parameters (simplified demo) =====
+const CREDIT_POINT_MONTHLY_2025 = 242;
+const BRACKETS_2025 = [
+  { upTo: 84120, rate: 0.10 },
+  { upTo: 120720, rate: 0.14 },
+  { upTo: 193800, rate: 0.20 },
+  { upTo: 269280, rate: 0.31 },
+  { upTo: 560280, rate: 0.35 },
+  { upTo: 721560, rate: 0.47 },
+  { upTo: Infinity, rate: 0.50 },
+];
+const SURTAX_THRESHOLD_2025 = 721560;
+const SURTAX_RATE_2025 = 0.03;
+const CAPITAL_SURTAX_2025 = 0.02;
+const OSEK_PATUR_THRESHOLD_2025 = 120000;
+
+// BL thresholds (per month) + rates
+const BL_LOW_THRESHOLD_MONTH = 7522;
+const BL_MAX_BASE_MONTH = 50695;
+const BL_MIN_BASE_SE_MONTH = 3134;
+const BL_EMP_LOW_RATE = 0.0427;
+const BL_EMP_HIGH_RATE = 0.1217;
+const BL_SE_LOW_RATE = 0.0770;
+const BL_SE_HIGH_RATE = 0.18;
+
+const M12 = v=>v*12;
+
+// ===== Helpers =====
+const $ = id => document.getElementById(id);
+function toNum(id){ const v = $(id)?.value || 0; return Number(v) || 0; }
+function setText(id,val){ const el=$(id); if(!el) return; el.textContent = (typeof val==='number') ? (Number.isFinite(val)? val.toLocaleString(): val) : val; }
+function pct(x){ return (Number.isFinite(x)? x.toFixed(1):'0.0') + '%'; }
+
+// date mask DD.MM.YYYY
+(function(){
+  const el = $('aliyahDate');
+  el.addEventListener('input', ()=>{
+    let d = el.value.replace(/\D/g,'').slice(0,8);
+    if(d.length>=5) el.value = d.slice(0,2)+'.'+d.slice(2,4)+'.'+d.slice(4);
+    else if(d.length>=3) el.value = d.slice(0,2)+'.'+d.slice(2);
+    else el.value = d;
+  });
+})();
+
+function parseDMY(s){
+  if(!s) return null;
+  const m = s.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if(!m) return null;
+  const [_,dd,mm,yyyy] = m;
+  const d = new Date(+yyyy, +mm-1, +dd);
+  return isNaN(d.getTime()) ? null : d;
+}
+function yearsSinceDMY(s){
+  const d = parseDMY(s); if(!d) return 0;
+  const end = new Date(2025, 11, 31);
+  let y = end.getFullYear()-d.getFullYear();
+  const m = end.getMonth()-d.getMonth();
+  const day = end.getDate()-d.getDate();
+  if(m<0 || (m===0 && day<0)) y -= 1;
+  return Math.max(0, y);
+}
+
+function progressiveTax(amount){
+  let remaining = amount, tax=0, prev=0;
+  for(const b of BRACKETS_2025){
+    const cap = b.upTo;
+    const portion = Math.max(0, Math.min(remaining, cap-prev));
+    if(portion>0){
+      tax += portion * b.rate;
+      remaining -= portion;
+      prev = cap;
+      if(remaining<=0) break;
+    }
+  }
+  return tax;
+}
+
+function olehAnnualPointsFor2025(arrivalDMY){
+  const d0 = parseDMY(arrivalDMY);
+  if(!d0) return 0;
+  let sum = 0;
+  for(let m=0;m<12;m++){
+    const idx = (2025*12 + m) - (d0.getFullYear()*12 + d0.getMonth());
+    if(idx < 0) continue; // not yet in 2025
+    const pts = idx < 18 ? 3 : (idx < 30 ? 2 : (idx < 42 ? 1 : 0));
+    sum += pts;
+  }
+  return sum;
+}
+
+// BL calculation (employee + self-employed)
+function estimateBL(salary, bizProfit){
+  const lowA = M12(BL_LOW_THRESHOLD_MONTH);
+  const capA = M12(BL_MAX_BASE_MONTH);
+  const minSE = M12(BL_MIN_BASE_SE_MONTH);
+  // employee
+  const baseEmp = Math.min(salary, capA);
+  const a1 = Math.max(0, Math.min(baseEmp, lowA));
+  const b1 = Math.max(0, baseEmp - lowA);
+  const blEmp = a1*BL_EMP_LOW_RATE + b1*BL_EMP_HIGH_RATE;
+  // self-employed
+  let seBase = bizProfit;
+  if(bizProfit>0 && bizProfit<minSE) seBase = minSE; // minimum base
+  seBase = Math.min(seBase, capA);
+  const a2 = Math.max(0, Math.min(seBase, lowA));
+  const b2 = Math.max(0, seBase - lowA);
+  const blSe = bizProfit>0 ? (a2*BL_SE_LOW_RATE + b2*BL_SE_HIGH_RATE) : 0;
+  return blEmp + blSe;
+}
+
+// ===== Main recompute =====
+function recalc(){
+  // residency
+  const aliyah = $('aliyahDate').value;
+  setText('yearsSince', yearsSinceDMY(aliyah));
+  const monthsResident = Math.max(0, Math.min(12, Math.floor(Number($('monthsResident').value||0))));
+
+  // income
+  const hasSalary = $('hasSalary').checked;
+  const hasBiz = $('hasBusiness').checked;
+  $('salaryBox').style.display = hasSalary ? 'block':'none';
+  $('bizBox').style.display = hasBiz ? 'block':'none';
+
+  const salary = hasSalary ? toNum('israeliSalary') : 0;
+  const bizRevenue = hasBiz ? toNum('bizRevenue') : 0;
+  const bizExpenses = hasBiz ? toNum('bizExpenses') : 0;
+  const bizProfit = Math.max(0, bizRevenue - bizExpenses);
+  setText('bizProfit', bizProfit);
+
+  // osek patur cap notice
+  const osek = document.querySelector('input[name="osek"]:checked')?.value || 'patur';
+  if(osek==='patur' && bizRevenue > OSEK_PATUR_THRESHOLD_2025){
+    $('paturWarn').style.display='block';
+    $('paturWarn').textContent = 'Patur annual cap (~120k ₪ in 2025) exceeded — you may need to register as Murshe (VAT).';
+  } else {
+    $('paturWarn').style.display='none';
+  }
+
+  // capital IL
+  const ilCapital = toNum('israeliCapital');
+
+  // foreign income + exemptions
+  const fActive = toNum('foreignActive');
+  let fPassive = toNum('foreignPassive');
+  let fGains = toNum('foreignGains');
+  const gainsAbroad = $('gainsAbroad').value;
+  const status = $('status').value;
+  const years = yearsSinceDMY(aliyah);
+
+  let exAct=0, exPas=0, exCap=0;
+  if(status==='new_immigrant_or_veteran_returning'){
+    if(years<=10){ exPas = fPassive; fPassive = 0; if(gainsAbroad==='yes'){ exCap = fGains; fGains=0; } }
+  }else if(status==='returning_resident_6_to_10'){
+    if(years<=5){ exPas = fPassive; fPassive = 0; }
+    if(years<=10 && gainsAbroad==='yes'){ exCap = fGains; fGains=0; }
+  }
+  setText('exemptTriad', `${exAct.toLocaleString()} / ${exPas.toLocaleString()} / ${exCap.toLocaleString()}`);
+  setText('taxableTriad', `${fActive.toLocaleString()} / ${fPassive.toLocaleString()} / ${fGains.toLocaleString()}`);
+
+  // deductions
+  // auto pension for self-employed
+  let pensionAuto = 0;
+  if(hasBiz && bizProfit>0){
+    const LOW_M = 5200; // ~ per month threshold used in demo
+    const lowYear = M12(LOW_M);
+    const R_LOW = 0.0445, R_HIGH = 0.1255;
+    const lowPart = Math.min(bizProfit, lowYear);
+    const highPart = Math.max(0, bizProfit - lowYear);
+    pensionAuto = lowPart*R_LOW + highPart*R_HIGH;
+  }
+  $('pensionAuto').value = Math.round(pensionAuto).toLocaleString();
+
+  const pensionManual = toNum('pensionManual');
+  const otherDeductions = toNum('otherDeductions');
+
+  // taxable amounts
+  const beforeDeductions = salary + bizProfit + ilCapital + fActive + fPassive + fGains;
+  const totalDeductions = pensionAuto + pensionManual + otherDeductions;
+  const taxableBase = Math.max(0, beforeDeductions - totalDeductions);
+
+  setText('beforeDeduct', beforeDeductions);
+  setText('deductVal', totalDeductions);
+  setText('taxableBase', taxableBase);
+
+  // tax
+  let incomeTax = progressiveTax(taxableBase);
+  const surtax3 = Math.max(0, taxableBase - SURTAX_THRESHOLD_2025) * SURTAX_RATE_2025;
+  const cap2 = ilCapital * CAPITAL_SURTAX_2025;
+  const grossTax = incomeTax + surtax3 + cap2;
+
+  // credits
+  const gender = $('gender').value;
+  const baseMonthlyPts = (gender==='female' ? 2.75 : 2.25);
+  const kids0 = toNum('kids0'), kids12 = toNum('kids12'), kids3 = toNum('kids3'), kids45 = toNum('kids45'), kids617 = toNum('kids6_17'), kids18 = toNum('kids18');
+  const kidsMonthly = kids0*1 + kids12*2 + kids3*1 + kids45*0.5 + kids617*1 + kids18*0.5;
+  const spousePts = $('spouseSupport').checked ? 1.0 : 0.0;
+  const familyAnnualPts = (baseMonthlyPts + kidsMonthly + spousePts) * monthsResident;
+  const olehAnnualPts = (status==='new_immigrant_or_veteran_returning') ? olehAnnualPointsFor2025(aliyah) : 0;
+  const extraAnnualPts = toNum('extraAnnualPts');
+  const totalAnnualPts = familyAnnualPts + olehAnnualPts + extraAnnualPts;
+  const creditValue = totalAnnualPts * CREDIT_POINT_MONTHLY_2025;
+
+  setText('basePts', baseMonthlyPts.toFixed(2));
+  setText('olehPtsAnnual', Math.round(olehAnnualPts*100)/100);
+  setText('annualPts', Math.round(totalAnnualPts*100)/100);
+  setText('creditValue', creditValue);
+
+  const netTax = Math.max(0, grossTax - creditValue);
+
+  // BL
+  const autoBL = $('autoBL').checked;
+  $('manualBLBox').style.display = autoBL ? 'none':'block';
+  const blEst = estimateBL(salary, bizProfit);
+  const bl = autoBL ? blEst : toNum('blManual');
+  setText('blValue', autoBL ? blEst : toNum('blManual'));
+
+  // results
+  const allIn = netTax + bl;
+  setText('netTax', netTax);
+  setText('blAdd', bl);
+  setText('allIn', allIn);
+
+  const effVsTaxable = taxableBase>0 ? 100*netTax/taxableBase : 0;
+  const totalReported = salary + bizProfit + ilCapital + toNum('foreignActive') + toNum('foreignPassive') + toNum('foreignGains');
+  const effVsRep = totalReported>0 ? 100*netTax/totalReported : 0;
+  const effAllIn = totalReported>0 ? 100*allIn/totalReported : 0;
+  setText('effVsTaxable', pct(effVsTaxable));
+  setText('effVsReported', pct(effVsRep));
+  setText('effAllIn', pct(effAllIn));
+}
+
+function exportHTML(){
+  const blob = new Blob([document.documentElement.outerHTML], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='israel-tax-calculator-2025-v20-hints-full.html';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },800);
+}
+
+document.addEventListener('input', recalc, true);
+document.addEventListener('change', recalc, true);
+document.getElementById('exportBtn').addEventListener('click', exportHTML);
+recalc();
+</script>
+</body>
+</html>
